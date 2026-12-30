@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>trpop pizza</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f6f6f8; color: #222; padding: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,0.06); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #eee; padding-bottom: 14px; }
+    .stats { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    button { border: 1px solid #ddd; background: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:hover:not(:disabled) { background: #f0f0f4; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; margin-top: 18px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card { border: 1px solid #e7e7ec; border-radius: 12px; padding: 14px; background: #fcfcfd; }
+    .avatar { width: 100%; height: 280px; object-fit: cover; border-radius: 10px; background: #eee; }
+    .name { margin-top: 10px; font-size: 18px; font-weight: 700; text-align: center; }
+    .bubble { margin-top: 10px; background: #f2f3f7; padding: 12px; border-radius: 10px; min-height: 76px; font-size: 14px; line-height: 1.45; }
+    .talk-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tray { margin-top: 12px; border: 1px dashed #bbb; border-radius: 10px; padding: 12px; min-height: 54px; background: #fff; }
+    .log { margin-top: 10px; font-size: 13px; color: #555; min-height: 20px; }
+    .masa { margin-top: 14px; border: 1px solid #e5e5eb; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; background: #fff; }
+    .masa img { width: 46px; height: 60px; object-fit: cover; border-radius: 6px; }
+    .upgrades { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 760px) { .upgrades { grid-template-columns: 1fr; } }
+    .up { border: 1px solid #e7e7ec; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div id="baslik" style="font-weight:700; font-size:18px;">trpop pizza — 1. bolum</div>
+      <div class="stats">
+        <span id="para">para: 0 tl</span>
+        <span id="kalan">kalan: 0</span>
+        <button id="nextBtn" disabled>sonraki bolum</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <img id="img" class="avatar" src="1798639229823.jpg" alt="karakter" />
+        <div id="isim" class="name">batu</div>
+        <div id="replik" class="bubble">...</div>
+        <div class="talk-row">
+          <button id="btnNe">ne?</button>
+          <button id="btnAcikla">acikla</button>
+          <button id="btnBahsis">bahsis iste</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700;">tezgah</div>
+        <div class="talk-row" id="malzemeler"></div>
+        <div id="tezgah" class="tray">bos</div>
+        <div class="talk-row">
+          <button id="temizleBtn">temizle</button>
+          <button id="teslimBtn">teslim et</button>
+        </div>
+        <div id="masaBox" class="masa" style="display:none;"></div>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px; font-weight:700;">dukkan gelistirme (sade)</div>
+    <div class="upgrades">
+      <div class="up">
+        <div><b>hizli firin (+15 tl/servis)</b><br>80 tl</div>
+        <button class="buyBtn" data-cost="80" data-bonus="15" data-name="hizli firin">satin al</button>
+      </div>
+      <div class="up">
+        <div><b>kahve makinesi (+20 tl/servis)</b><br>110 tl</div>
+        <button class="buyBtn" data-cost="110" data-bonus="20" data-name="kahve makinesi">satin al</button>
+      </div>
+      <div class="up">
+        <div><b>sade mermer tezgah (+25 tl/servis)</b><br>150 tl</div>
+        <button class="buyBtn" data-cost="150" data-bonus="25" data-name="mermer tezgah">satin al</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MALZEMELER = ["hamur", "sos", "kasar", "sucuk", "mantar", "sosis", "kahve"];
+
+    const BOLUMLER = [
+      {
+        ad: "1. bolum (birlesik)",
+        musteriler: [
+          {
+            isim: "batu",
+            img: "1798639229823.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk"],
+            odul: 40,
+            replik: "sucuklu pizza istiyorum yapar misiniz?",
+            ne: ["ne? sucuklu dedim iste duymadin mi", "kardesim kulagin mi tikali sucuklu iste"],
+            acikla: "hamur sos kasar ve sucuk koy gec cok kasma",
+            bahsis: "tam yaparsan 10 tl atarim belki"
+          },
+          {
+            isim: "arda",
+            img: "1798639277172.jpg",
+            istek: ["hamur", "sos", "kasar"],
+            odul: 45,
+            replik: "bana kasarli pizza yap",
+            ne: ["ne? kasarli dedim abi cok mu karisik", "tek seferde anlasana kasarli iste"],
+            acikla: "sadece hamur sos ve kasar yeter",
+            bahsis: "cabuk cikarsa bahsis gelir"
+          },
+          {
+            isim: "sueda",
+            img: "1798639316793.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk"],
+            odul: 75,
+            replik: "selam bugun zoktay ile biraz tartistik ona bir pizza almak istiyorum sucuklu olsun",
+            ne: ["ne? zoktay meselesi kadar karisik degil sucuklu dedim", "dinlemiyosun ki sucuklu iste"],
+            acikla: "hamur sos kasar sucuk koy zoktaya gonder",
+            bahsis: "guzel olursa ekstra bahsis birakiriz",
+            masa: { img1: "1798639316793.jpg", img2: "1798639459801.jpg", yazi: "masada sueda ve zoktay siparis bekliyo" }
+          },
+          {
+            isim: "hilal",
+            img: "1798639368341.jpg",
+            istek: ["hamur", "sos", "kasar", "mantar"],
+            odul: 60,
+            replik: "mantarli bir sey patlat bakalim bugun modum yuksek",
+            ne: ["ne? mantarli dedim kardesim uyudun mu", "bir daha soyletmeyeyim mantarli"],
+            acikla: "hamur sos kasar ve mantar",
+            bahsis: "guzel olursa bahsis var"
+          },
+          {
+            isim: "esin",
+            img: "1798639413134.jpg",
+            istek: ["hamur", "sos", "kasar", "sosis"],
+            odul: 70,
+            replik: "sosisli pizza alayim son siparis gibi olsun",
+            ne: ["ne? sosisli dedim abi", "kafan nerde sosisli iste"],
+            acikla: "hamur sos kasar sosis",
+            bahsis: "kapanis bahsisi benden"
+          }
+        ]
+      },
+      {
+        ad: "2. bolum (3. bolum kadrosu)",
+        musteriler: [
+          {
+            isim: "zoktay",
+            img: "1798639459801.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk", "sosis"],
+            odul: 95,
+            replik: "sueda yine ne anlatti bilmiyom ama bana karisik etli bisey yap",
+            ne: ["ne? sucuk ve sosis dedim iste", "uzatma siparise bak abi"],
+            acikla: "hamur sos kasar sucuk sosis koy",
+            bahsis: "guzel bahsis birakirim kardesim",
+            masa: { img1: "1798639459801.jpg", img2: "1798639316793.jpg", yazi: "zoktay masada sueda ile oturuyo" }
+          },
+          {
+            isim: "melis",
+            img: "1798639503935.jpg",
+            istek: ["hamur", "sos", "kasar", "mantar", "kahve"],
+            odul: 105,
+            replik: "gece vardiyasi basladi mantarli pizza ve yanina kahve lutfen",
+            ne: ["ne? mantarli pizza + kahve dedim", "okumadin mi kahve de var abi"],
+            acikla: "hamur sos kasar mantar ve kahve ekle",
+            bahsis: "uyanik tutarsan ekstra tl gelir"
+          },
+          {
+            isim: "kaan",
+            img: "1798639552434.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk", "kahve"],
+            odul: 110,
+            replik: "batu ile ardaya selam sucuklu pizza + kahve patlat",
+            ne: ["ne? sucuklu ve kahve dedim kardesim", "cabuk yap bakalim"],
+            acikla: "hamur sos kasar sucuk kahve",
+            bahsis: "hizli cikarsa bahsis garanti"
+          }
+        ]
+      }
+    ];
+
+    let bolumIdx = 0;
+    let musteriIdx = 0;
+    let para = 0;
+    let bonus = 0;
+    let neSayaci = 0;
+    let tezgah = [];
+    const alinan = new Set();
+
+    const el = (id) => document.getElementById(id);
+
+    function aktifMusteri() {
+      return BOLUMLER[bolumIdx].musteriler[musteriIdx];
+    }
+
+    function render() {
+      const bolum = BOLUMLER[bolumIdx];
+      const m = aktifMusteri();
+
+      el("baslik").textContent = `trpop pizza — ${bolum.ad}`;
+      el("para").textContent = `para: ${para} tl`;
+      el("kalan").textContent = `kalan: ${bolum.musteriler.length - musteriIdx}`;
+      el("img").src = m.img;
+      el("isim").textContent = m.isim;
+      el("replik").textContent = m.replik;
+      el("tezgah").textContent = tezgah.length ? tezgah.join(" + ") : "bos";
+
+      if (m.masa) {
+        el("masaBox").style.display = "flex";
+        el("masaBox").innerHTML = `<img src="${m.masa.img1}" alt=""><img src="${m.masa.img2}" alt=""><div><b>masa servisi</b><br>${m.masa.yazi}</div>`;
+      } else {
+        el("masaBox").style.display = "none";
+      }
+
+      const sonBolum = bolumIdx >= BOLUMLER.length - 1;
+      const bolumBitti = musteriIdx >= bolum.musteriler.length - 1 && el("nextBtn").dataset.ready === "1";
+      el("nextBtn").disabled = sonBolum || !bolumBitti;
+      el("nextBtn").textContent = sonBolum ? "final bolum" : `${bolumIdx + 2}. bolume gec`;
+
+      document.querySelectorAll(".buyBtn").forEach((btn) => {
+        const cost = Number(btn.dataset.cost);
+        const key = btn.dataset.name;
+        if (alinan.has(key)) {
+          btn.disabled = true;
+          btn.textContent = "alindi";
+        } else {
+          btn.disabled = para < cost;
+        }
+      });
+    }
+
+    const malzemeWrap = el("malzemeler");
+    MALZEMELER.forEach((item) => {
+      const b = document.createElement("button");
+      b.textContent = item;
+      b.onclick = () => {
+        tezgah.push(item);
+        render();
+      };
+      malzemeWrap.appendChild(b);
+    });
+
+    el("temizleBtn").onclick = () => {
+      tezgah = [];
+      render();
+    };
+
+    el("btnNe").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.ne[neSayaci % m.ne.length];
+      neSayaci++;
+    };
+
+    el("btnAcikla").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.acikla;
+    };
+
+    el("btnBahsis").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.bahsis;
+    };
+
+    el("teslimBtn").onclick = () => {
+      const m = aktifMusteri();
+      const a = [...new Set(tezgah)].sort().join(",");
+      const b = [...new Set(m.istek)].sort().join(",");
+      const kazanc = m.odul + bonus;
+
+      if (a === b) {
+        para += kazanc;
+        el("log").textContent = `${m.isim} siparisini aldi +${kazanc} tl`;
+        tezgah = [];
+        neSayaci = 0;
+
+        if (musteriIdx < BOLUMLER[bolumIdx].musteriler.length - 1) {
+          musteriIdx++;
+        } else {
+          el("nextBtn").dataset.ready = "1";
+          el("replik").textContent = `${BOLUMLER[bolumIdx].ad} bitti dukkani gelistirip siradaki bolume gec`;
+        }
+      } else {
+        el("log").textContent = `yanlis malzeme oldu temizle tekrar dene (istenen: ${m.istek.join(" + ")})`;
+      }
+      render();
+    };
+
+    el("nextBtn").onclick = () => {
+      if (bolumIdx < BOLUMLER.length - 1) {
+        bolumIdx++;
+        musteriIdx = 0;
+        tezgah = [];
+        neSayaci = 0;
+        el("nextBtn").dataset.ready = "0";
+        el("log").textContent = "";
+        render();
+      }
+    };
+
+    document.querySelectorAll(".buyBtn").forEach((btn) => {
+      btn.onclick = () => {
+        const cost = Number(btn.dataset.cost);
+        const key = btn.dataset.name;
+        if (para >= cost && !alinan.has(key)) {
+          para -= cost;
+          bonus += Number(btn.dataset.bonus);
+          alinan.add(key);
+          el("log").textContent = `${key} alindi`;
+          render();
+        }
+      };
+    });
+
+    render();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>trpop pizza</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f6f6f8; color: #222; padding: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,0.06); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #eee; padding-bottom: 14px; }
+    .stats { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    button { border: 1px solid #ddd; background: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:hover:not(:disabled) { background: #f0f0f4; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; margin-top: 18px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card { border: 1px solid #e7e7ec; border-radius: 12px; padding: 14px; background: #fcfcfd; }
+    .avatar { width: 100%; height: 280px; object-fit: cover; border-radius: 10px; background: #eee; }
+    .name { margin-top: 10px; font-size: 18px; font-weight: 700; text-align: center; }
+    .bubble { margin-top: 10px; background: #f2f3f7; padding: 12px; border-radius: 10px; min-height: 76px; font-size: 14px; line-height: 1.45; }
+    .talk-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tray { margin-top: 12px; border: 1px dashed #bbb; border-radius: 10px; padding: 12px; min-height: 54px; background: #fff; }
+    .log { margin-top: 10px; font-size: 13px; color: #555; min-height: 20px; }
+    .masa { margin-top: 14px; border: 1px solid #e5e5eb; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; background: #fff; }
+    .masa img { width: 46px; height: 60px; object-fit: cover; border-radius: 6px; }
+    .upgrades { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 760px) { .upgrades { grid-template-columns: 1fr; } }
+    .up { border: 1px solid #e7e7ec; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div id="baslik" style="font-weight:700; font-size:18px;">trpop pizza — 1. bolum</div>
+      <div class="stats">
+        <span id="para">para: 0 tl</span>
+        <span id="kalan">kalan: 0</span>
+        <button id="nextBtn" disabled>sonraki bolum</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <img id="img" class="avatar" src="1798639229823.jpg" alt="karakter" />
+        <div id="isim" class="name">batu</div>
+        <div id="replik" class="bubble">...</div>
+        <div class="talk-row">
+          <button id="btnNe">ne?</button>
+          <button id="btnAcikla">acikla</button>
+          <button id="btnBahsis">bahsis iste</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700;">tezgah</div>
+        <div class="talk-row" id="malzemeler"></div>
+        <div id="tezgah" class="tray">bos</div>
+        <div class="talk-row">
+          <button id="temizleBtn">temizle</button>
+          <button id="teslimBtn">teslim et</button>
+        </div>
+        <div id="masaBox" class="masa" style="display:none;"></div>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px; font-weight:700;">dukkan gelistirme (sade)</div>
+    <div class="upgrades">
+      <div class="up">
+        <div><b>hizli firin (+15 tl/servis)</b><br>80 tl</div>
+        <button class="buyBtn" data-cost="80" data-bonus="15" data-name="hizli firin">satin al</button>
+      </div>
+      <div class="up">
+        <div><b>kahve makinesi (+20 tl/servis)</b><br>110 tl</div>
+        <button class="buyBtn" data-cost="110" data-bonus="20" data-name="kahve makinesi">satin al</button>
+      </div>
+      <div class="up">
+        <div><b>sade mermer tezgah (+25 tl/servis)</b><br>150 tl</div>
+        <button class="buyBtn" data-cost="150" data-bonus="25" data-name="mermer tezgah">satin al</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MALZEMELER = ["hamur", "sos", "kasar", "sucuk", "mantar", "sosis", "kahve"];
+
+    const BOLUMLER = [
+      {
+        ad: "1. bolum (birlesik)",
+        musteriler: [
+          {
+            isim: "batu",
+            img: "1798639229823.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk"],
+            odul: 40,
+            replik: "sucuklu pizza istiyorum yapar misiniz?",
+            ne: ["ne? sucuklu dedim iste duymadin mi", "kardesim kulagin mi tikali sucuklu iste"],
+            acikla: "hamur sos kasar ve sucuk koy gec cok kasma",
+            bahsis: "tam yaparsan 10 tl atarim belki"
+          },
+          {
+            isim: "arda",
+            img: "1798639277172.jpg",
+            istek: ["hamur", "sos", "kasar"],
+            odul: 45,
+            replik: "bana kasarli pizza yap",
+            ne: ["ne? kasarli dedim abi cok mu karisik", "tek seferde anlasana kasarli iste"],
+            acikla: "sadece hamur sos ve kasar yeter",
+            bahsis: "cabuk cikarsa bahsis gelir"
+          },
+          {
+            isim: "sueda",
+            img: "1798639316793.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk"],
+            odul: 75,
+            replik: "selam bugun zoktay ile biraz tartistik ona bir pizza almak istiyorum sucuklu olsun",
+            ne: ["ne? zoktay meselesi kadar karisik degil sucuklu dedim", "dinlemiyosun ki sucuklu iste"],
+            acikla: "hamur sos kasar sucuk koy zoktaya gonder",
+            bahsis: "guzel olursa ekstra bahsis birakiriz",
+            masa: { img1: "1798639316793.jpg", img2: "1798639459801.jpg", yazi: "masada sueda ve zoktay siparis bekliyo" }
+          },
+          {
+            isim: "hilal",
+            img: "1798639368341.jpg",
+            istek: ["hamur", "sos", "kasar", "mantar"],
+            odul: 60,
+            replik: "mantarli bir sey patlat bakalim bugun modum yuksek",
+            ne: ["ne? mantarli dedim kardesim uyudun mu", "bir daha soyletmeyeyim mantarli"],
+            acikla: "hamur sos kasar ve mantar",
+            bahsis: "guzel olursa bahsis var"
+          },
+          {
+            isim: "esin",
+            img: "1798639413134.jpg",
+            istek: ["hamur", "sos", "kasar", "sosis"],
+            odul: 70,
+            replik: "sosisli pizza alayim son siparis gibi olsun",
+            ne: ["ne? sosisli dedim abi", "kafan nerde sosisli iste"],
+            acikla: "hamur sos kasar sosis",
+            bahsis: "kapanis bahsisi benden"
+          }
+        ]
+      },
+      {
+        ad: "2. bolum (3. bolum kadrosu)",
+        musteriler: [
+          {
+            isim: "zoktay",
+            img: "1798639459801.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk", "sosis"],
+            odul: 95,
+            replik: "sueda yine ne anlatti bilmiyom ama bana karisik etli bisey yap",
+            ne: ["ne? sucuk ve sosis dedim iste", "uzatma siparise bak abi"],
+            acikla: "hamur sos kasar sucuk sosis koy",
+            bahsis: "guzel bahsis birakirim kardesim",
+            masa: { img1: "1798639459801.jpg", img2: "1798639316793.jpg", yazi: "zoktay masada sueda ile oturuyo" }
+          },
+          {
+            isim: "melis",
+            img: "1798639503935.jpg",
+            istek: ["hamur", "sos", "kasar", "mantar", "kahve"],
+            odul: 105,
+            replik: "gece vardiyasi basladi mantarli pizza ve yanina kahve lutfen",
+            ne: ["ne? mantarli pizza + kahve dedim", "okumadin mi kahve de var abi"],
+            acikla: "hamur sos kasar mantar ve kahve ekle",
+            bahsis: "uyanik tutarsan ekstra tl gelir"
+          },
+          {
+            isim: "kaan",
+            img: "1798639552434.jpg",
+            istek: ["hamur", "sos", "kasar", "sucuk", "kahve"],
+            odul: 110,
+            replik: "batu ile ardaya selam sucuklu pizza + kahve patlat",
+            ne: ["ne? sucuklu ve kahve dedim kardesim", "cabuk yap bakalim"],
+            acikla: "hamur sos kasar sucuk kahve",
+            bahsis: "hizli cikarsa bahsis garanti"
+          }
+        ]
+      }
+    ];
+
+    let bolumIdx = 0;
+    let musteriIdx = 0;
+    let para = 0;
+    let bonus = 0;
+    let neSayaci = 0;
+    let tezgah = [];
+    const alinan = new Set();
+
+    const el = (id) => document.getElementById(id);
+
+    function aktifMusteri() {
+      return BOLUMLER[bolumIdx].musteriler[musteriIdx];
+    }
+
+    function render() {
+      const bolum = BOLUMLER[bolumIdx];
+      const m = aktifMusteri();
+
+      el("baslik").textContent = `trpop pizza — ${bolum.ad}`;
+      el("para").textContent = `para: ${para} tl`;
+      el("kalan").textContent = `kalan: ${bolum.musteriler.length - musteriIdx}`;
+      el("img").src = m.img;
+      el("isim").textContent = m.isim;
+      el("replik").textContent = m.replik;
+      el("tezgah").textContent = tezgah.length ? tezgah.join(" + ") : "bos";
+
+      if (m.masa) {
+        el("masaBox").style.display = "flex";
+        el("masaBox").innerHTML = `<img src="${m.masa.img1}" alt=""><img src="${m.masa.img2}" alt=""><div><b>masa servisi</b><br>${m.masa.yazi}</div>`;
+      } else {
+        el("masaBox").style.display = "none";
+      }
+
+      const sonBolum = bolumIdx >= BOLUMLER.length - 1;
+      const bolumBitti = musteriIdx >= bolum.musteriler.length - 1 && el("nextBtn").dataset.ready === "1";
+      el("nextBtn").disabled = sonBolum || !bolumBitti;
+      el("nextBtn").textContent = sonBolum ? "final bolum" : `${bolumIdx + 2}. bolume gec`;
+
+      document.querySelectorAll(".buyBtn").forEach((btn) => {
+        const cost = Number(btn.dataset.cost);
+        const key = btn.dataset.name;
+        if (alinan.has(key)) {
+          btn.disabled = true;
+          btn.textContent = "alindi";
+        } else {
+          btn.disabled = para < cost;
+        }
+      });
+    }
+
+    const malzemeWrap = el("malzemeler");
+    MALZEMELER.forEach((item) => {
+      const b = document.createElement("button");
+      b.textContent = item;
+      b.onclick = () => {
+        tezgah.push(item);
+        render();
+      };
+      malzemeWrap.appendChild(b);
+    });
+
+    el("temizleBtn").onclick = () => {
+      tezgah = [];
+      render();
+    };
+
+    el("btnNe").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.ne[neSayaci % m.ne.length];
+      neSayaci++;
+    };
+
+    el("btnAcikla").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.acikla;
+    };
+
+    el("btnBahsis").onclick = () => {
+      const m = aktifMusteri();
+      el("replik").textContent = m.bahsis;
+    };
+
+    el("teslimBtn").onclick = () => {
+      const m = aktifMusteri();
+      const a = [...new Set(tezgah)].sort().join(",");
+      const b = [...new Set(m.istek)].sort().join(",");
+      const kazanc = m.odul + bonus;
+
+      if (a === b) {
+        para += kazanc;
+        el("log").textContent = `${m.isim} siparisini aldi +${kazanc} tl`;
+        tezgah = [];
+        neSayaci = 0;
+
+        if (musteriIdx < BOLUMLER[bolumIdx].musteriler.length - 1) {
+          musteriIdx++;
+        } else {
+          el("nextBtn").dataset.ready = "1";
+          el("replik").textContent = `${BOLUMLER[bolumIdx].ad} bitti dukkani gelistirip siradaki bolume gec`;
+        }
+      } else {
+        el("log").textContent = `yanlis malzeme oldu temizle tekrar dene (istenen: ${m.istek.join(" + ")})`;
+      }
+      render();
+    };
+
+    el("nextBtn").onclick = () => {
+      if (bolumIdx < BOLUMLER.length - 1) {
+        bolumIdx++;
+        musteriIdx = 0;
+        tezgah = [];
+        neSayaci = 0;
+        el("nextBtn").dataset.ready = "0";
+        el("log").textContent = "";
+        render();
+      }
+    };
+
+    document.querySelectorAll(".buyBtn").forEach((btn) => {
+      btn.onclick = () => {
+        const cost = Number(btn.dataset.cost);
+        const key = btn.dataset.name;
+        if (para >= cost && !alinan.has(key)) {
+          para -= cost;
+          bonus += Number(btn.dataset.bonus);
+          alinan.add(key);
+          el("log").textContent = `${key} alindi`;
+          render();
+        }
+      };
+    });
+
+    render();
+  </script>
+</body>
+</html>
